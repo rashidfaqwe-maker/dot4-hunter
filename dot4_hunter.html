@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>DOT4 Hunter</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--line:#293550;--muted:#9aa8c1;--accent:#a78bfa;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a32,#080c17 70%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f8fafc;min-height:100vh;padding:22px 15px 40px}
+main{max-width:560px;margin:auto}.brand{text-align:center;margin:14px 0 24px}.crown{font-size:34px}.brand h1{margin:5px 0;font-size:29px;letter-spacing:1px}.brand p{margin:0;color:var(--muted);font-size:13px}
+.card{background:rgba(21,29,49,.96);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 12px 35px #0003}
+label{display:block;font-size:13px;color:#cbd5e1;margin:0 0 8px}
+input,select{width:100%;background:#0c1426;border:1px solid #34415c;border-radius:11px;color:white;padding:13px;font-size:16px;outline:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:#160d2d;flex:1}
+button.secondary{background:#26334e;color:#e5e7eb}button.green{background:#0d6b52;color:white}
+button:active{transform:scale(.98)}
+.stats{display:flex;gap:10px}.stat{flex:1;background:#0c1426;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.stat b{display:block;font-size:23px}.stat span{color:var(--muted);font-size:12px}
+#results{display:flex;flex-direction:column;gap:8px;margin-top:12px}.item{display:flex;align-items:center;gap:8px;background:#0c1426;border:1px solid var(--line);border-radius:12px;padding:10px}.handle{direction:ltr;text-align:left;font-weight:700;flex:1;font-size:16px}.item button{flex:0 0 auto;padding:9px 11px;font-size:12px}
+.small{font-size:12px;color:var(--muted);line-height:1.7}.notice{border-right:3px solid #fbbf24;padding-right:10px}
+footer{text-align:center;color:#77839b;font-size:11px;margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+<header class="brand"><div class="crown">👑🏹</div><h1>DOT4 HUNTER</h1><p>مولّد يوزرات تيك توك رباعية</p></header>
+<section class="card">
+<div class="grid">
+<div><label for="mode">نوع التوليد</label><select id="mode"><option value="mixed">حروف وأرقام</option><option value="letters">حروف فقط</option><option value="digits">أرقام فقط</option><option value="custom">حسب أحرفك</option></select></div>
+<div><label for="count">عدد اليوزرات</label><select id="count"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></div>
+</div>
+<div style="margin-top:12px"><label for="chars">الأحرف المخصصة (اختياري)</label><input id="chars" maxlength="36" placeholder="مثال: abc123"></div>
+<div class="actions"><button id="generate">⚡ ولّد يوزرات</button><button class="secondary" id="clear">مسح النتائج</button></div>
+<p class="small">كل نتيجة تتكوّن من 4 خانات. التوليد لا يحجز اليوزر ولا يثبت توفره.</p>
+</section>
+<section class="card">
+<div class="stats"><div class="stat"><b id="total">0</b><span>النتائج المعروضة</span></div><div class="stat"><b id="saved">0</b><span>المحفوظة</span></div></div>
+<div id="results"><p class="small" style="text-align:center">اضغط «ولّد يوزرات» للبدء.</p></div>
+<div class="actions"><button class="green" id="saveAll">حفظ القائمة TXT</button><button class="secondary" id="copyAll">نسخ الكل</button></div>
+</section>
+<section class="card">
+<strong>طريقة التحقق من اليوزر</strong>
+<p class="small notice">اضغط «فتح تيك توك» بجانب أي نتيجة، ثم تحقق من توفر الاسم داخل التطبيق أو صفحة تعديل الملف الشخصي. ظهور صفحة أو عدم ظهورها لا يؤكد وحده أن اليوزر متاح.</p>
+<p class="small">الأداة لا تسجّل الدخول إلى حسابك، ولا تحاول حجز أسماء أو تجاوز قيود تيك توك.</p>
+</section>
+<footer>DOT4 HUNTER · إصدار تجريبي يعمل محلياً في المتصفح</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let current=[], savedList=[];
+function pool(){
+ const mode=$('mode').value, custom=$('chars').value.trim();
+ if(mode==='custom') return [...new Set([...custom])].filter(c=>/[a-zA-Z0-9._]/.test(c));
+ if(mode==='letters') return 'abcdefghijklmnopqrstuvwxyz'.split('');
+ if(mode==='digits') return '0123456789'.split('');
+ return 'abcdefghijklmnopqrstuvwxyz0123456789'.split('');
+}
+function generate(){
+ const chars=pool();
+ if(chars.length===0){alert('أدخل أحرفاً أو أرقاماً صالحة أولاً.');return;}
+ const n=Number($('count').value), set=new Set();
+ const max=chars.length**4, target=Math.min(n,max);
+ while(set.size<target){
+  let s='';for(let i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+  set.add(s);
+ }
+ current=[...set]; render();
+}
+function render(){
+ $('total').textContent=current.length;$('saved').textContent=savedList.length;
+ const root=$('results');root.innerHTML='';
+ if(!current.length){root.innerHTML='<p class="small" style="text-align:center">لا توجد نتائج حالياً.</p>';return;}
+ current.forEach(name=>{
+  const row=document.createElement('div');row.className='item';
+  const span=document.createElement('span');span.className='handle';span.textContent='@'+name;
+  const copy=document.createElement('button');copy.className='secondary';copy.textContent='نسخ';copy.onclick=()=>copyText('@'+name);
+  const open=document.createElement('button');open.textContent='فتح تيك توك';open.onclick=()=>window.open('https://www.tiktok.com/@'+encodeURIComponent(name),'_blank','noopener');
+  const save=document.createElement('button');save.className='green';save.textContent=savedList.includes(name)?'✓':'حفظ';save.onclick=()=>{if(!savedList.includes(name))savedList.push(name);render();};
+  row.append(span,copy,open,save);root.append(row);
+ });
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);alert('تم النسخ');}
+ catch(e){prompt('انسخ النص:',text);}
+}
+$('generate').onclick=generate;
+$('clear').onclick=()=>{current=[];render();};
+$('copyAll').onclick=()=>copyText(current.map(x=>'@'+x).join('\n'));
+$('saveAll').onclick=()=>{
+ const data=savedList.length?savedList:current;
+ if(!data.length){alert('ما فيه يوزرات للحفظ.');return;}
+ const blob=new Blob([data.map(x=>'@'+x).join('\n')],{type:'text/plain;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='DOT4-Hunter-usernames.txt';a.click();URL.revokeObjectURL(a.href);
+};
+render();
+</script>
+</body></html>
